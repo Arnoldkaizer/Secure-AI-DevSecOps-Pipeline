@@ -18,3 +18,11 @@ Security project.
 ## Project Status
 
 Initial development.
+
+## Development Workflow
+
+This project uses Git feature branches and pull requests
+to manage changes before merging them into the main branch.
+
+Security checks will eventually be integrated into
+the development workflow using GitHub Actions.
