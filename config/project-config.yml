@@ -1,0 +1,20 @@
+project:
+  name: Secure-AI-DevSecOps-Pipeline
+  version: 1
+  environment: testing
+
+
+security_tools:
+  - Bandit
+  - Gitleaks
+  - Trivy
+  - pip-audit
+
+
+
+pipeline:
+  enabled: true
+  fail_on_critical: true
+  notifications: false
+
+maintainer: DevSecOps
