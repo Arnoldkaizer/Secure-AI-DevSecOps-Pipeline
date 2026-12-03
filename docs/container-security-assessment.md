@@ -432,6 +432,25 @@ Recommended actions:
 - Avoid introducing packages from incompatible Debian releases solely to eliminate scanner findings.
 - Retain all findings until remediation or a formally justified risk decision is supported by evidence.
 
+#### Setuptools SBOM Attribution and Applicability Investigation
+
+Trivy reported three setuptools-related vulnerability findings against setuptools 70.3.0. Further investigation identified the component as a vendored dependency declared in pip's internal `pip/_vendor/vendor.txt` file, rather than a separately installed setuptools distribution.
+
+The container's pip vendoring documentation explicitly states that setuptools is stripped to retain only `pkg_resources`. It also explains that pip does not track every setuptools update because it relies only on this retained functionality.
+
+Additional inspection confirmed:
+
+- The container platform is Linux.
+- No standalone setuptools distribution or `setuptools` installation directory was found.
+- No `setuptools/wheel.py` or `_fix_namespace_packages` implementation was found.
+- No setuptools `FileList` implementation was found.
+- The `PackageIndex` search result belongs to pip's own `pip/_internal/models/index.py`, not setuptools.
+- The reported version originates from pip's bundled CycloneDX SBOM and vendoring metadata.
+
+**Assessment:** The findings are attributable to pip's SBOM representation of its stripped setuptools vendored component. The investigated vulnerable implementation paths were not found in the container. Based on the available evidence, the three findings are assessed as not applicable to the current image contents and runtime context. This is an applicability assessment, not a claim that the underlying upstream vulnerabilities have been remediated.
+
+The original Trivy findings are retained in the scan results for transparency. No vulnerability suppression or artificial version override was applied.
+
 ### Outstanding Security Risks
 
 The following areas require further work:
@@ -444,11 +463,9 @@ The following areas require further work:
 
    The remaining MEDIUM and LOW findings have not yet been individually investigated.
 
-2. **Setuptools Attribution Discrepancy**
+2. **Setuptools SBOM Attribution and Applicability**
 
-   The remaining findings require further investigation
-   to establish why Trivy identifies setuptools 70.3.0
-   in the base image.
+   Trivy reports three setuptools-related findings against the vendored setuptools 70.3.0 component in pip's SBOM. Investigation indicates that the vulnerable implementation paths are absent from the current container. These findings are assessed as not applicable to the current image contents and runtime context, while remaining visible in the original scan reports.
 
 3. **Base Image Reproducibility**
 
@@ -461,7 +478,7 @@ The following areas require further work:
 ### Recommended Next Actions
 
 - Investigate and prioritize the 220 remaining OS findings.
-- Reassess the setuptools findings using additional evidence.
+- Retain the setuptools findings and supporting applicability assessment in the security records.
 - Evaluate an updated and verified Python base image.
 - Pin the selected base image by digest.
 - Rebuild and rescan the container after remediation.
