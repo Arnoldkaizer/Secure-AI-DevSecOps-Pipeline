@@ -281,18 +281,79 @@ The container security assessment demonstrated that:
 - Upgrading pip to version 26.3 eliminated the reported
   msgpack and urllib3 findings.
 - Three setuptools findings remain under investigation.
-- The operating system scan reported 229 findings that
-  have not yet been individually assessed or remediated.
+- The initial v2 operating system scan reported 223 findings.
+- The v3 image reduced OS findings to 220 after package upgrades.
+- Three vulnerability/package findings were no longer detected,
+  with their corresponding fixed package versions verified.
+- Zero CRITICAL OS vulnerabilities were reported in either scan.
+- Remaining OS findings still require prioritization and investigation.
+
+### Operating System Vulnerability Remediation (v2 → v3)
+
+The initial v2 image was scanned using Trivy 0.77.0.
+
+The v2 scan reported:
+
+| Severity | Findings |
+|---|---:|
+| CRITICAL | 0 |
+| HIGH | 54 |
+| MEDIUM | 83 |
+| LOW | 86 |
+| **Total** | **223** |
+
+The Dockerfile was updated to include an operating system package upgrade step:
+
+```dockerfile
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+```
+
+A new image, `secure-devsecops-pipeline:v3`, was built and scanned using the same Trivy version and vulnerability database.
+
+The v3 scan reported:
+
+| Severity | Findings |
+|---|---:|
+| CRITICAL | 0 |
+| HIGH | 53 |
+| MEDIUM | 83 |
+| LOW | 84 |
+| **Total** | **220** |
+
+#### Verified Package Remediations
+
+Three vulnerability/package findings disappeared between the v2 and v3 reports.
+
+| Vulnerability | Package | v2 Version | v3 Version |
+|---|---|---|---|
+| CVE-2026-124851 | libzstd1 | 1.5.7+dfsg-1 | 1.5.7+dfsg-1+deb13u1 |
+| CVE-2026-135901 | passwd | 1:4.17.4-2 | 1:4.17.4-2+deb13u1 |
+| CVE-2026-135901 | login.defs | 1:4.17.4-2 | 1:4.17.4-2+deb13u1 |
+
+The installed package versions were independently verified inside the v3 container using `dpkg-query`.
+
+Trivy no longer reported these vulnerability/package combinations in the v3 scan.
+
+#### Assessment
+
+The operating system package upgrade reduced the reported findings from 223 to 220, representing a reduction of approximately 1.35%.
+
+The remediation was successful for the three verified findings. However, the remaining 220 findings have not yet been individually assessed or remediated.
+
+The absence of CRITICAL findings does not establish that the image is free from exploitable vulnerabilities.
 
 ### Outstanding Security Risks
 
 The following areas require further work:
 
-1. **Operating System Vulnerabilities**
+1. **Remaining Operating System Vulnerabilities**
 
-   The base image contains reported OS vulnerabilities.
-   These findings require package-level investigation
-   and appropriate remediation.
+   The v3 image still contains 220 reported OS findings.
+   These require package-level investigation, prioritization,
+   and remediation where fixes are available.
 
 2. **Setuptools Attribution Discrepancy**
 
@@ -310,7 +371,7 @@ The following areas require further work:
 
 ### Recommended Next Actions
 
-- Investigate and prioritize OS vulnerability findings.
+- Investigate and prioritize the 220 remaining OS findings.
 - Reassess the setuptools findings using additional evidence.
 - Evaluate an updated and verified Python base image.
 - Pin the selected base image by digest.
