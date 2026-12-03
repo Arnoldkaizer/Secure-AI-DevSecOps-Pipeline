@@ -1,0 +1,328 @@
+# Container Security Assessment
+
+## 1. Assessment Overview
+
+### Objective
+
+This assessment evaluates the security of the Docker container
+used in the Secure AI DevSecOps Pipeline project.
+
+The assessment focuses on:
+
+- Docker image construction and execution.
+- Container image vulnerability scanning using Trivy.
+- Identification and remediation of vulnerable dependencies.
+- Investigation of package attribution discrepancies.
+- Documentation of unresolved security findings.
+
+### Scope
+
+The assessment covers:
+
+- Base image: python:3.14-slim
+- Application: Secure DevSecOps Pipeline
+- Container scanner: Trivy 0.77.0
+- Image versions: v1 and v2
+
+### Assessment Approach
+
+The assessment follows an evidence-based approach.
+Identified vulnerabilities are investigated before remediation
+or suppression decisions are made.
+
+Unverified findings remain documented until sufficient
+evidence supports their classification.
+
+## 2. Docker Image Construction and Testing
+
+### Dockerfile
+
+The application was containerized using the official
+Python 3.14 slim base image.
+
+The Dockerfile performs the following operations:
+
+1. Pulls the Python 3.14 slim base image.
+2. Upgrades pip to version 26.3.
+3. Sets `/app` as the working directory.
+4. Copies the application entry point into the image.
+5. Configures the container to execute `main.py`.
+
+### Container Execution
+
+The image was successfully built and executed locally
+using Docker Desktop.
+
+The application produced the expected output:
+
+    Secure DevSecOps Pipeline
+    Container is running successfully.
+
+The container exited with status code 0.
+
+### Initial Assessment
+
+The successful execution confirmed that:
+
+- The Docker image could be built successfully.
+- The application executed inside the container.
+- The container completed its intended task without errors.
+
+Successful execution does not establish that the image
+is free from security vulnerabilities. Vulnerability
+scanning was therefore performed separately using Trivy.
+
+## 3. Vulnerability Scanner Installation and Verification
+
+### Scanner
+
+Trivy version 0.77.0 was selected to perform container
+image vulnerability scanning.
+
+### Installation Source
+
+Trivy was downloaded from the official Aqua Security
+Trivy GitHub release distribution.
+
+### Integrity Verification
+
+The downloaded release archive was verified using SHA-256.
+
+Verified SHA-256:
+
+    A9EDB7F1FA8CC1617368DC9012A949448F37E0649F3995028BF15D0915115CEB
+
+The checksum matched the official release checksum.
+
+### Verification Result
+
+The checksum verification provided evidence that the
+downloaded archive matched the published release artifact.
+
+Trivy was then extracted and its version was confirmed
+as 0.77.0.
+
+## 4. Initial Vulnerability Assessment — v1
+
+### Scan Results
+
+The initial Docker image was scanned using Trivy 0.77.0.
+
+The scan identified vulnerabilities in two areas:
+
+#### Operating System Packages
+
+| Severity | Findings |
+|---|---:|
+| Critical | 0 |
+| High | 54 |
+| Medium | 80 |
+| Low | 84 |
+| Unknown | 11 |
+| **Total** | **229** |
+
+#### Python Packages
+
+| Severity | Findings |
+|---|---:|
+| Critical | 0 |
+| High | 5 |
+| Medium | 2 |
+| Low | 1 |
+| **Total** | **8** |
+
+### Notable Python Dependency Findings
+
+| Package | Detected Version | Vulnerability | Severity |
+|---|---|---|---|
+| msgpack | 1.1.2 | CVE-2026-114613 | High |
+| msgpack | 1.1.2 | GHSA-6v7p-g79w-8964 | High |
+| setuptools | 70.3.0 | CVE-2025-47273 | High |
+| setuptools | 70.3.0 | CVE-2026-59890 | Medium |
+| setuptools | 70.3.0 | GHSA-xmj3-9gf7-h52w | Low |
+| urllib3 | 2.7.0 | CVE-2026-97687 | High |
+| urllib3 | 2.7.0 | CVE-2026-97689 | High |
+| urllib3 | 2.7.0 | CVE-2026-97688 | Medium |
+
+### Initial Assessment
+
+The scan identified outdated Python components,
+including packages vendored within pip.
+
+The findings established a baseline for remediation
+and further investigation.
+
+Operating system vulnerabilities were also detected
+and remain a separate area requiring assessment.
+
+## 5. Remediation and Comparative Assessment — v2
+
+### Remediation Applied
+
+The initial scan identified vulnerable versions of
+msgpack and urllib3 within pip's vendored dependencies.
+
+The Dockerfile was updated to upgrade pip from version
+26.2.2 (provided by the original base image) to version
+26.3.
+
+The image was rebuilt as:
+
+    secure-devsecops-pipeline:v2
+
+### Verification
+
+The updated image was inspected to confirm:
+
+- pip version: 26.3
+- msgpack version: 1.2.4
+- urllib3 version: 2.8.0
+
+### Comparative Scan Results
+
+| Finding Category | v1 | v2 |
+|---|---:|---:|
+| Python vulnerabilities | 8 | 3 |
+| High | 5 | 1 |
+| Medium | 2 | 1 |
+| Low | 1 | 1 |
+| Critical | 0 | 0 |
+
+### Remediation Outcome
+
+The v2 scan no longer reported the previous msgpack
+and urllib3 findings.
+
+The Python vulnerability count decreased from 8 to 3.
+
+This demonstrates that upgrading pip addressed the
+reported vulnerabilities associated with its vendored
+msgpack and urllib3 components.
+
+However, the remaining setuptools findings required
+additional investigation before any remediation or
+suppression decision could be made.
+
+## 6. Investigation of Remaining Setuptools Findings
+
+### Reported Findings
+
+The v2 Trivy scan continued to report setuptools version
+70.3.0 with the following vulnerabilities:
+
+| Vulnerability | Severity | Fixed Version |
+|---|---|---|
+| CVE-2025-47273 | High | 78.1.1 |
+| CVE-2026-59890 | Medium | 83.0.0 |
+| GHSA-xmj3-9gf7-h52w | Low | 84.1.0 |
+
+### Investigation Performed
+
+The following checks were performed:
+
+1. Ran `pip show setuptools` inside the base image.
+2. Inspected installed Python packages using `pip list`.
+3. Inspected the base image Docker history.
+4. Examined Trivy's JSON scan output.
+5. Examined the CycloneDX SBOM generated by Trivy.
+6. Inspected the relevant base image layer.
+7. Searched the installed Python packages for standalone setuptools files.
+
+### Investigation Evidence
+
+The investigation found:
+
+- `pip show setuptools` reported that the package was not found.
+- The installed package listing did not show standalone setuptools.
+- No standalone setuptools installation directory or
+  `setuptools-70.3.0.dist-info` directory was found.
+- Trivy's SBOM continued to identify setuptools 70.3.0.
+- The SBOM attributed the finding to the same base image
+  layer in both v1 and v2.
+
+Layer digest:
+
+    sha256:d8ff2d157126a8e681573358b140ea5a7f87ec9f16bf8ac9d161d9c706d77254
+
+Layer DiffID:
+
+    sha256:1d5b23e30cf63ea2c6cb303d3979cd0a8bd9e2c1ba62495189a4021d03885100
+
+### Assessment
+
+The investigation identified a discrepancy between
+Trivy's setuptools package attribution and the installed
+package information observed inside the container.
+
+The available evidence suggests a possible SBOM
+package-identification or attribution issue.
+
+However, the exact package discovery mechanism has not
+been established. Therefore, these findings are classified
+as suspected false positives or unverified package
+attribution, not confirmed false positives.
+
+### Risk Treatment
+
+- Retain all three findings in the vulnerability report.
+- Do not suppress or silently ignore them.
+- Do not claim that the image is free from these vulnerabilities.
+- Reassess the findings when additional evidence becomes available.
+
+## 7. Overall Assessment and Recommendations
+
+### Assessment Summary
+
+The container security assessment demonstrated that:
+
+- The application was successfully containerized.
+- Trivy 0.77.0 was installed and checksum-verified.
+- The initial image contained 8 reported Python vulnerabilities.
+- Upgrading pip to version 26.3 eliminated the reported
+  msgpack and urllib3 findings.
+- Three setuptools findings remain under investigation.
+- The operating system scan reported 229 findings that
+  have not yet been individually assessed or remediated.
+
+### Outstanding Security Risks
+
+The following areas require further work:
+
+1. **Operating System Vulnerabilities**
+
+   The base image contains reported OS vulnerabilities.
+   These findings require package-level investigation
+   and appropriate remediation.
+
+2. **Setuptools Attribution Discrepancy**
+
+   The remaining findings require further investigation
+   to establish why Trivy identifies setuptools 70.3.0
+   in the base image.
+
+3. **Base Image Reproducibility**
+
+   The Dockerfile currently references `python:3.14-slim`
+   without pinning an immutable image digest.
+
+   Pinning the base image digest would improve build
+   reproducibility and supply-chain traceability.
+
+### Recommended Next Actions
+
+- Investigate and prioritize OS vulnerability findings.
+- Reassess the setuptools findings using additional evidence.
+- Evaluate an updated and verified Python base image.
+- Pin the selected base image by digest.
+- Rebuild and rescan the container after remediation.
+- Preserve scan reports to demonstrate security improvements.
+
+### Conclusion
+
+The assessment established a baseline, applied a
+dependency remediation, and verified its impact through
+a subsequent container scan.
+
+Unresolved findings were retained rather than suppressed.
+Further remediation and investigation are required before
+the container can be considered sufficiently assessed.
