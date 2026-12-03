@@ -19,10 +19,15 @@ The assessment focuses on:
 
 The assessment covers:
 
-- Base image: python:3.14-slim
+- Base image: `python:3.14-slim`
 - Application: Secure DevSecOps Pipeline
 - Container scanner: Trivy 0.77.0
-- Image versions: v1 and v2
+- Image versions:
+  - `secure-devsecops-pipeline:v1` — Initial container image.
+  - `secure-devsecops-pipeline:v2` — Image after Python package remediation.
+  - `secure-devsecops-pipeline:v3` — Image after operating system package upgrades.
+
+All three images were assessed using Trivy vulnerability scanning to compare findings and evaluate remediation effectiveness.
 
 ### Assessment Approach
 
@@ -345,15 +350,99 @@ The remediation was successful for the three verified findings. However, the rem
 
 The absence of CRITICAL findings does not establish that the image is free from exploitable vulnerabilities.
 
+### HIGH Severity Vulnerability Triage — v3
+
+#### Investigation Scope
+
+The v3 Trivy scan reported 53 HIGH package-level findings.
+
+These findings were grouped by CVE and source package to avoid treating multiple affected binary packages as independent vulnerabilities.
+
+The investigation covered 13 distinct CVEs across seven source-package groups.
+
+#### Findings by Source Package
+
+| Source Package | CVEs | Package-Level Findings |
+|---|---:|---:|
+| util-linux | 4 | 36 |
+| openssl | 2 | 6 |
+| sqlite3 | 3 | 3 |
+| systemd | 1 | 2 |
+| ncurses | 1 | 4 |
+| perl | 1 | 1 |
+| acl | 1 | 1 |
+| **Total** | **13** | **53** |
+
+#### Investigation Method
+
+The following steps were performed:
+
+1. Extracted all HIGH findings from the v3 Trivy JSON report.
+2. Grouped findings by CVE and affected package.
+3. Checked installed and candidate package versions using `apt-cache policy`.
+4. Compared package versions against Debian's configured Trixie repositories.
+5. Consulted Debian Security Tracker information for the identified CVEs.
+6. Checked for selected vulnerable components inside the container.
+
+#### Investigation Results
+
+| Package Group | Investigation Result |
+|---|---|
+| util-linux | Four CVEs were reported by Trivy. The installed version matches the current Trixie repository candidate. |
+| OpenSSL | Two CVEs were reported by Trivy. The installed version matches the current Trixie repository candidate. |
+| SQLite | Three CVEs were reported by Trivy. The installed version matches the current Trixie repository candidate. |
+| systemd | One CVE was reported by Trivy. The installed version matches the current Trixie repository candidate. The affected `systemd-homed` component requires exposure assessment. |
+| ncurses | One CVE was reported by Trivy. The installed version matches the current Trixie repository candidate. The `infocmp` utility is present. |
+| Perl | One CVE was reported by Trivy. The installed version matches the current Trixie repository candidate. The `Archive::Tar` Perl module was not found. |
+| ACL | One CVE was reported by Trivy. The installed version matches the current Trixie repository candidate. Application-level use of the affected pathname-based functions has not been established. |
+
+#### Package Availability and Remediation Assessment
+
+For the investigated package groups, the installed versions matched the candidate versions available through the configured Debian Trixie repositories at the time of assessment. No newer candidate versions were available through the configured repositories during these checks.
+
+This indicates that simply running `apt-get upgrade` again would not necessarily remediate these findings.
+
+Some fixes were identified in newer Debian development packages. These packages were not manually installed because mixing packages from different Debian releases could introduce compatibility and stability risks.
+
+No findings were suppressed or removed from the assessment.
+
+#### Exposure Assessment Limitations
+
+Package-level vulnerability detection does not independently establish application-level exploitability.
+
+The investigation identified several exposure considerations:
+
+- `Archive::Tar` was not installed, reducing exposure to the associated Perl functionality.
+- `infocmp` was present, but use of its vulnerable functionality has not been established.
+- `systemd-homed` exposure has not been verified.
+- OpenSSL QUIC functionality and SQLite extension usage require further application-level assessment.
+- The use of affected ACL pathname-based functions has not been established.
+
+These observations are mitigating evidence or outstanding investigation items. They do not invalidate the original Trivy findings.
+
+#### Risk Treatment
+
+The 53 HIGH findings remain documented as unresolved package-level findings.
+
+Recommended actions:
+
+- Monitor Debian Trixie security updates for fixes.
+- Reassess package versions when updates become available.
+- Evaluate whether the affected functionality is reachable in the container.
+- Avoid introducing packages from incompatible Debian releases solely to eliminate scanner findings.
+- Retain all findings until remediation or a formally justified risk decision is supported by evidence.
+
 ### Outstanding Security Risks
 
 The following areas require further work:
 
 1. **Remaining Operating System Vulnerabilities**
 
-   The v3 image still contains 220 reported OS findings.
-   These require package-level investigation, prioritization,
-   and remediation where fixes are available.
+   The v3 image contains 220 reported OS findings.
+
+   The 53 HIGH package-level findings have undergone first-pass investigation. The installed versions matched the available Trixie repository candidates at the time of assessment. Their vulnerability status, application-level exposure, and remediation options require continued evaluation.
+
+   The remaining MEDIUM and LOW findings have not yet been individually investigated.
 
 2. **Setuptools Attribution Discrepancy**
 
