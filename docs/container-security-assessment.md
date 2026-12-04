@@ -451,6 +451,109 @@ Additional inspection confirmed:
 
 The original Trivy findings are retained in the scan results for transparency. No vulnerability suppression or artificial version override was applied.
 
+#### OpenSSL and SQLite Vulnerability Investigation
+
+Investigation confirmed that Python's `_ssl` and `_sqlite3` extension modules dynamically link to the system OpenSSL and SQLite libraries.
+
+The installed versions are:
+
+- OpenSSL: 3.5.9-1~deb13u1
+- SQLite: 3.46.1-7+deb13u2
+
+SQLite was confirmed to have FTS5 and session functionality enabled. However, no direct SQLite, FTS5, session, or QUIC usage was identified in the current application source code.
+
+The Debian Security Tracker currently identifies the investigated OpenSSL and SQLite vulnerabilities as affecting Debian Trixie. No fixed package version is currently available through the configured Trixie repositories for these findings.
+
+The installed package versions match the available repository candidates. Downgrading to older packages or removing essential system libraries is not considered an appropriate remediation.
+
+**Assessment:** These remain unresolved package-level vulnerabilities. Current application-level exposure appears limited based on the application's functionality, but the vulnerable libraries and relevant features remain available in the container. Reassessment is required when Debian publishes applicable security updates or when the base image is updated.
+
+#### util-linux Vulnerability and Runtime Exposure Investigation
+
+Investigation identified four HIGH-severity util-linux vulnerabilities affecting the container's installed packages.
+
+The application source was searched for mount-related commands and functionality, including `mount`, `umount`, `nsenter`, `fstab`, and affected X-mount options. No matching application-level usage was identified.
+
+However, `/usr/bin/mount`, `/usr/bin/umount`, and `/usr/bin/nsenter` are present in the container. The mount and umount executables have setuid-root permissions.
+
+Runtime inspection established that:
+
+- The container runs as UID 0.
+- `CAP_SYS_ADMIN` is absent from the effective and bounding capability sets.
+- Seccomp filtering is enabled (`Seccomp: 2`).
+- `NoNewPrivs` is disabled.
+- `/etc/fstab` contains no configured filesystem entries.
+
+**Assessment:** The vulnerable utilities remain installed, so the package-level findings are unresolved. The absence of `CAP_SYS_ADMIN`, active seccomp filtering, and lack of application-level invocation reduce the apparent runtime exposure. These observations do not establish that every vulnerable operation is blocked.
+
+Further container hardening should include running the application as a non-root user and reviewing the required Linux capabilities and security profile.
+
+#### ncurses Vulnerability and Runtime Exposure Investigation
+
+Investigation identified CVE-2025-69720 affecting the installed ncurses packages.
+
+The vulnerability is associated with the `infocmp` command-line utility, specifically its handling of crafted terminfo entries through the affected analysis functionality.
+
+The following checks were performed:
+
+- No ncurses, curses, terminfo, `infocmp`, or `tput` references were identified in the application source.
+- `/usr/bin/infocmp` is present in the container.
+- The executable has standard executable permissions and is not setuid-root.
+- No TERMINFO-related environment variables are configured.
+- Terminfo directories exist at `/etc/terminfo` and `/usr/share/terminfo`.
+
+**Assessment:** The vulnerable utility remains installed, but no direct application-level use or custom terminfo configuration was identified. This reduces the apparent exposure, although it does not eliminate the package-level vulnerability. The finding remains unresolved pending an applicable Debian security update or a controlled base-image upgrade.
+
+#### systemd Vulnerability and Runtime Exposure Investigation
+
+Investigation identified CVE-2026-16742 affecting the installed `libsystemd0` and `libudev1` packages.
+
+The vulnerability concerns local privilege escalation through `systemd-homed` home-record signature verification.
+
+The following checks were performed:
+
+- No systemd, homed, or home-record references were identified in the application source.
+- Neither `homectl` nor `systemd-homed` was found in the executable search path.
+- No systemd-homed service binary was found in the inspected systemd directories.
+- No systemd-homed process was running.
+- The `systemd-homed` package is not separately installed.
+- No systemd-related NSS configuration entry was identified.
+
+**Assessment:** The affected systemd-homed service functionality was not identified in the container. This provides strong evidence of limited application-level and runtime exposure. However, `libsystemd0` and `libudev1` remain installed and vulnerable according to Trivy. The package-level findings remain unresolved pending an applicable security update.
+
+#### ACL Vulnerability and Runtime Exposure Investigation
+
+Investigation identified CVE-2026-54369 affecting the installed `libacl1` package.
+
+The application source was searched for ACL utilities and extended-attribute functions. No direct application-level references were identified.
+
+Further investigation established:
+
+- `setfacl` and `getfacl` are not installed.
+- `libacl.so.1` is installed.
+- The installed `tar`, `cp`, and `sed` executables dynamically link to `libacl.so.1`.
+- ELF symbol inspection confirmed that these utilities import vulnerable pathname-based ACL functions:
+  - `acl_get_file`
+  - `acl_set_file`
+  - `acl_delete_def_file`
+- Python has no direct dynamic linkage to `libacl.so.1`.
+
+**Assessment:** Unlike some other findings, this vulnerability has a confirmed code-level connection through installed system utilities. Although the application source does not directly invoke ACL functions, the affected utilities and vulnerable library are present. Their use with attacker-controlled paths could create exposure to the symlink traversal vulnerability. The package-level finding remains unresolved pending an applicable security update.
+
+#### Perl Archive::Tar Vulnerability and Runtime Exposure Investigation
+
+Investigation identified CVE-2026-9538 associated with the Perl Archive::Tar module.
+
+The following checks were performed:
+
+- The application source was searched for Perl, Archive::Tar, and tarfile references. No matches were identified.
+- The Perl interpreter is installed at `/usr/bin/perl`.
+- The installed `perl-base` package version is `5.40.1-6+deb13u1`.
+- The Archive::Tar module is not installed. An import test failed because `Archive/Tar.pm` could not be located.
+- The separate `perl` package and Archive::Tar module are not installed.
+
+**Assessment:** The Archive::Tar module was not found in the container, and no application-level dependency or usage was identified. This provides evidence that the investigated vulnerable module functionality is unavailable in the current image. However, Trivy reports CVE-2026-9538 against the installed perl-base package. This package attribution requires further verification. The finding remains documented and has not been suppressed or treated as remediated.
+
 ### Outstanding Security Risks
 
 The following areas require further work:
