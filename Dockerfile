@@ -10,6 +10,8 @@ RUN groupadd --system appuser \
 
 RUN python -m pip install --no-cache-dir --upgrade pip==26.3
 
+RUN find / -xdev -type f -perm /6000 -exec chmod a-s {} +
+
 WORKDIR /app
 
 COPY --chown=appuser:appuser app/main.py .

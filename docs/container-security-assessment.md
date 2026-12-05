@@ -406,6 +406,34 @@ Some fixes were identified in newer Debian development packages. These packages 
 
 No findings were suppressed or removed from the assessment.
 
+## Dockle Container Image Assessment
+
+**Tool:** Dockle v0.4.15
+**Image assessed:** `secure-devsecops-pipeline:nonroot`
+
+### Findings and remediation
+
+| Finding | Result | Assessment |
+|---|---|---|
+| DKL-DI-0005 – Clear apt-get caches | Outstanding detection; excluded from CI failure gate | Dockle flags an inherited Python base-image build-history instruction. Direct inspection confirmed that `/var/lib/apt/lists` contains no files and `/var/cache/apt/archives` contains no cached package archives. The finding remains visible in the assessment but is excluded from the CI failure gate because it is an investigated detection issue. |
+| CIS-DI-0005 – Enable Content Trust | Informational | Recorded as a supply-chain security recommendation. |
+| CIS-DI-0006 – Add HEALTHCHECK | Informational | Not applicable to the current one-shot container, which runs a Python command and exits rather than hosting a continuously running service. |
+| CIS-DI-0008 – Setuid/setgid files | Remediated | Removed unnecessary setuid/setgid permission bits. A subsequent Dockle scan no longer reported this finding. |
+
+### Additional container hardening
+
+- Runs as a dedicated non-root user (`appuser`).
+- Removes unnecessary setuid/setgid permission bits.
+- Supports read-only root filesystem execution.
+- Drops Linux capabilities.
+- Enables `no-new-privileges`.
+- Uses a restricted temporary filesystem.
+- Runtime verification confirms zero effective and bounding capabilities, active seccomp filtering, and `NoNewPrivs: 1`.
+
+### Assessment conclusion
+
+The container has undergone static image assessment and runtime hardening verification. The setuid/setgid finding was remediated and verified. Remaining Dockle findings have been evaluated and documented according to their applicability and the evidence available.
+
 #### Exposure Assessment Limitations
 
 Package-level vulnerability detection does not independently establish application-level exploitability.
