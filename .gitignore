@@ -1,2 +1,9 @@
 # Local development backups
 scripts/validate_config_backup.py
+bandit-report.json
+bandit-sample-report.json
+bandit_sample.py
+security-report.json
+
+# Consolidated security reporting outputs
+trivy-report.json
