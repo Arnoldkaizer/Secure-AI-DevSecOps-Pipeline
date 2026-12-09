@@ -7,3 +7,7 @@ security-report.json
 
 # Consolidated security reporting outputs
 trivy-report.json
+
+# Python cache files
+__pycache__/
+*.py[cod]
