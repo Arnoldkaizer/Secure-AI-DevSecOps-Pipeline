@@ -1,0 +1,22 @@
+# Local development backups
+scripts/validate_config_backup.py
+bandit-report.json
+bandit-sample-report.json
+bandit_sample.py
+security-report.json
+
+# Consolidated security reporting outputs
+trivy-report.json
+
+# Python cache files
+__pycache__/
+*.py[cod]
+ai-triage-test.txt
+ai-security-assessment-test.json
+
+# AI security triage outputs and local backups
+ai-security-assessment.json
+ai-security-assessment-backup.json
+
+# Temporary AI assessment files
+ai-security-assessment.json.tmp
