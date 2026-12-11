@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REPORT_PATH = Path("security-report.json")
@@ -300,9 +301,20 @@ Do not add extra fields.
         },
         method="POST",
     )
+    parsed_url = urllib.parse.urlparse(OPENROUTER_URL)
 
+    if (
+        parsed_url.scheme != "https"
+        or parsed_url.hostname != "openrouter.ai"
+        or parsed_url.port not in (None, 443)
+    ):
+        raise ValueError("OpenRouter URL must use the approved HTTPS endpoint.")
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        # The URL scheme, hostname, and port are validated above.
+        with urllib.request.urlopen(
+            request,
+            timeout=60,
+        ) as response:  # nosec B310
             max_response_bytes = 1024 * 1024
             response_data = response.read(max_response_bytes + 1)
 

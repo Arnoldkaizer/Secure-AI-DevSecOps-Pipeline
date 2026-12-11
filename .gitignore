@@ -20,3 +20,8 @@ ai-security-assessment-backup.json
 
 # Temporary AI assessment files
 ai-security-assessment.json.tmp
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example

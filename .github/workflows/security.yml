@@ -50,7 +50,7 @@ jobs:
       - name: Run Bandit security scan
         run: |
           python -m bandit \
-            -r app scripts/validate_config.py \
+            -r app scripts/validate_config.py scripts/ai_security_triage.py \
             -f json \
             -o bandit-report.json
 
