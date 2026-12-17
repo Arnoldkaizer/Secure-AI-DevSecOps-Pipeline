@@ -1,1 +1,1 @@
-api_key="ski_test_fake_123456786"
+API_KEY = "sk_test_FAKE1234567890abcdef"
